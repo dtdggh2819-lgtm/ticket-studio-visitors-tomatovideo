@@ -1,5 +1,5 @@
 """Fetch only public event material; no visitor projects or AI keys enter this job."""
-import concurrent.futures,hashlib,html,io,json,os,re,sys,urllib.error,urllib.parse,urllib.request
+import concurrent.futures,hashlib,html,io,json,os,re,sys,time,urllib.error,urllib.parse,urllib.request
 from PIL import Image,ImageOps
 from html.parser import HTMLParser
 PID=int(os.environ['PROJECT_ID'])
@@ -24,7 +24,13 @@ def get(url,limit=12_000_000):
  return data,mime
 def post(path,data,mime='application/json',headers=None):
  req=urllib.request.Request(SITE+path,data=data,method='POST',headers={'Authorization':'Bearer '+KEY,'Content-Type':mime,'X-Ticket-Request':'platform','User-Agent':'TomatoVideo-Source-Reader/1.0',**(headers or {})})
- with urllib.request.urlopen(req,timeout=40) as response:return json.load(response)
+ for attempt in range(3):
+  try:
+   with urllib.request.urlopen(req,timeout=40) as response:return json.load(response)
+  except urllib.error.HTTPError as error:
+   detail=error.read(240).decode(errors='replace')
+   if error.code not in (429,500,502,503,504) or attempt==2:raise RuntimeError('Source callback '+str(error.code)+': '+detail) from None
+   time.sleep(1+attempt)
 class Pictures(HTMLParser):
  def __init__(self):super().__init__();self.urls=[]
  def handle_starttag(self,tag,attrs):
