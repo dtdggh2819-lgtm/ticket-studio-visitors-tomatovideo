@@ -60,5 +60,5 @@ try:
 except Exception as error:
  try:post('/api/source-ingest/'+str(PID),json.dumps({'status':'failed','message':'官方资料暂时未能读取，请稍后重试，或手动补充活动信息。'}).encode())
  except Exception:pass
- print('Public event source could not be read:',type(error).__name__)
+ print('Public event source could not be read:',type(error).__name__,getattr(error,'code',''),getattr(error,'url','').split('?')[0])
  raise SystemExit(1)
