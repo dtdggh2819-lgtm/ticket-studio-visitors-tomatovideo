@@ -6,7 +6,6 @@ if PID<1:raise SystemExit('Invalid event ID')
 SITE=os.environ['SOURCE_SITE_URL'].rstrip('/')
 if SITE!='https://ticket-studio-visitors-tomatovideo.lyricalcrystal16.chatgpt.site':raise SystemExit('Unexpected source destination')
 KEY=os.environ['SOURCE_INGEST_KEY']
-SITE_ACCESS=os.environ.get('SOURCE_SITE_ACCESS','')
 def allowed(url):
  u=urllib.parse.urlsplit(url)
  return u.scheme=='https' and not u.username and not u.password and u.port in (None,443) and any(u.hostname==h or u.hostname.endswith('.'+h) for h in ('bilibili.com','hdslb.com'))
@@ -23,7 +22,7 @@ def get(url,limit=12_000_000):
  if len(data)>limit:raise ValueError('Source asset too large')
  return data,mime
 def post(path,data,mime='application/json',headers=None):
- req=urllib.request.Request(SITE+path,data=data,method='POST',headers={'Authorization':'Bearer '+KEY,'Content-Type':mime,'X-Ticket-Request':'platform','User-Agent':'TomatoVideo-Source-Reader/1.0',**({'OAI-Sites-Authorization':'Bearer '+SITE_ACCESS} if SITE_ACCESS else {}),**(headers or {})})
+ req=urllib.request.Request(SITE+path,data=data,method='POST',headers={'Authorization':'Bearer '+KEY,'Content-Type':mime,'X-Ticket-Request':'platform','User-Agent':'TomatoVideo-Source-Reader/1.0',**(headers or {})})
  with urllib.request.urlopen(req,timeout=40) as response:return json.load(response)
 class Pictures(HTMLParser):
  def __init__(self):super().__init__();self.urls=[]

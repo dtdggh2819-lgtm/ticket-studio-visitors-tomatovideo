@@ -22,5 +22,4 @@ jobs:
           PROJECT_ID: ${{ inputs.project_id }}
           SOURCE_SITE_URL: https://ticket-studio-visitors-tomatovideo.lyricalcrystal16.chatgpt.site
           SOURCE_INGEST_KEY: ${{ secrets.SOURCE_INGEST_KEY }}
-          SOURCE_SITE_ACCESS: ${{ secrets.SOURCE_SITE_ACCESS }}
         run: python3 scripts/fetch-ticket-source.py
