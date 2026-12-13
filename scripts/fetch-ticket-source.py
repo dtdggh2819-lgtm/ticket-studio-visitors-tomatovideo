@@ -1,5 +1,6 @@
 """Fetch only public event material; no visitor projects or AI keys enter this job."""
-import concurrent.futures,hashlib,html,json,os,re,sys,urllib.error,urllib.parse,urllib.request
+import concurrent.futures,hashlib,html,io,json,os,re,sys,urllib.error,urllib.parse,urllib.request
+from PIL import Image,ImageOps
 from html.parser import HTMLParser
 PID=int(os.environ['PROJECT_ID'])
 if PID<1:raise SystemExit('Invalid event ID')
@@ -50,10 +51,15 @@ try:
  wanted=list(dict.fromkeys(https(html.unescape(url)) for url in wanted if url))[:31]
  def image(url):
   try:
-   raw,mime=get(url)
-   if mime not in ('image/jpeg','image/png','image/webp'):return False
+   raw,mime=get(url,32_000_000)
+   with Image.open(io.BytesIO(raw)) as picture:
+    if picture.width*picture.height>65_000_000:raise ValueError('Image resolution too large')
+    if len(raw)>10_000_000 or picture.width>2160 or picture.height>24000 or mime not in ('image/jpeg','image/png','image/webp'):
+     picture=ImageOps.exif_transpose(picture);picture.thumbnail((1600,20000));output=io.BytesIO();picture.convert('RGB').save(output,'JPEG',quality=88,optimize=True);raw=output.getvalue();mime='image/jpeg'
+   if len(raw)>12_000_000:raise ValueError('Compressed image too large')
    digest=hashlib.sha256(url.encode()).hexdigest();post('/api/source-image-ingest/'+digest,raw,mime,{'X-Source-URL':urllib.parse.quote(url,safe='')});return True
-  except Exception:return False
+  except Exception as error:
+   print(json.dumps({'imageSkipped':urllib.parse.urlsplit(url).path[-80:],'reason':type(error).__name__,'status':getattr(error,'code',None)}),flush=True);return False
  with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:downloaded=sum(pool.map(image,wanted))
  post('/api/source-ingest/'+str(PID),json.dumps({'status':'complete','data':data,'imageCount':len(wanted),'downloaded':downloaded},ensure_ascii=False).encode())
  print(json.dumps({'sourceId':PID,'name':data['name'],'images':len(wanted),'downloaded':downloaded},ensure_ascii=False))
