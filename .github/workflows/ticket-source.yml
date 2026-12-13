@@ -1,0 +1,33 @@
+name: Read public ticket source
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: Public Bilibili event ID
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: public-ticket-source-${{ inputs.project_id }}
+  cancel-in-progress: false
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public source
+        env:
+          PROJECT_ID: ${{ inputs.project_id }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request
+          pid=int(os.environ['PROJECT_ID'])
+          if pid<1:raise ValueError('Invalid event ID')
+          req=urllib.request.Request(f'https://show.bilibili.com/api/ticket/project/getV2?id={pid}&project_id={pid}',headers={'User-Agent':'Mozilla/5.0','Referer':'https://show.bilibili.com/'})
+          with urllib.request.urlopen(req,timeout=20) as response:
+              result=json.load(response)
+          data=result.get('data') or {}
+          assert data.get('name'), 'No public event data'
+          print(json.dumps({'sourceId':pid,'name':data['name']},ensure_ascii=False))
+          PY
