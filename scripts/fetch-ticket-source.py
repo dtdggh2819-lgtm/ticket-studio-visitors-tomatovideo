@@ -23,7 +23,7 @@ def get(url,limit=12_000_000):
  if len(data)>limit:raise ValueError('Source asset too large')
  return data,mime
 def post(path,data,mime='application/json',headers=None):
- req=urllib.request.Request(SITE+path,data=data,method='POST',headers={'Authorization':'Bearer '+KEY,'Content-Type':mime,'X-Ticket-Request':'platform',**({'OAI-Sites-Authorization':'Bearer '+SITE_ACCESS} if SITE_ACCESS else {}),**(headers or {})})
+ req=urllib.request.Request(SITE+path,data=data,method='POST',headers={'Authorization':'Bearer '+KEY,'Content-Type':mime,'X-Ticket-Request':'platform','User-Agent':'TomatoVideo-Source-Reader/1.0',**({'OAI-Sites-Authorization':'Bearer '+SITE_ACCESS} if SITE_ACCESS else {}),**(headers or {})})
  with urllib.request.urlopen(req,timeout=40) as response:return json.load(response)
 class Pictures(HTMLParser):
  def __init__(self):super().__init__();self.urls=[]
